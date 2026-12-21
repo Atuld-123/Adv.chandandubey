@@ -157,6 +157,9 @@ details ul{margin:0;padding:0 1rem 1rem 2.1rem;color:var(--muted);font-size:.92r
 .intake .sub{margin-top:.3rem}
 .intake label{font:600 .86rem system-ui;color:var(--ink)}
 .intake label input,.intake label select,.intake label textarea{display:block;margin-top:.3rem}
+.req-upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr);gap:.7rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.req-upload{grid-template-columns:1fr}}
+.request-ok{padding:.9rem 1rem;border-radius:10px;background:#e7f6ed;color:#17683a;font:600 .92rem/1.5 system-ui;margin-top:.8rem}
 </style>
 </head>
 <body>
@@ -238,11 +241,12 @@ Your browser does not support video. <a href="media/intro-v2.mp4">Download the v
 </div>
 <label>Permanent address *<textarea name="permanent_address" rows="2" autocomplete="street-address" required></textarea></label>
 <label>Business address *<textarea name="business_address" rows="2" required></textarea></label>
-<label>Attach documents (photos or PDF) *<input name="files" id="requestFiles" type="file" accept="image/*,application/pdf" multiple required></label>
 <div class="chk" id="requestChecklist">Select a service to view its required documents.</div>
+<div id="requestUploads"></div>
 <button class="btn navy" type="submit">Submit service request</button>
-<p class="note" id="requestStatus" role="status" aria-live="polite"></p>
+<p class="request-ok" id="requestStatus" role="status" aria-live="polite" hidden></p>
 </form>
+<button class="btn ghost" id="requestAgain" type="button" hidden>Submit another request</button>
 
 </div></section>
 
@@ -351,16 +355,17 @@ Your browser does not support video. <a href="media/intro-v2.mp4">Download the v
 <script>
 (function(){
   var form=document.getElementById('serviceRequest');if(!form)return;
-  var select=document.getElementById('requestService'),list=document.getElementById('requestChecklist'),status=document.getElementById('requestStatus');
+  var select=document.getElementById('requestService'),list=document.getElementById('requestChecklist'),uploads=document.getElementById('requestUploads'),status=document.getElementById('requestStatus'),again=document.getElementById('requestAgain');
   var services=Array.prototype.slice.call(document.querySelectorAll('#documents details'));
   services.forEach(function(d){var title=d.querySelector('summary').textContent.trim(),o=document.createElement('option');o.value=title;o.textContent=title;select.appendChild(o)});
-  select.addEventListener('change',function(){var d=services.find(function(x){return x.querySelector('summary').textContent.trim()===select.value});list.innerHTML='';if(!d){list.textContent='Select a service to view its required documents.';return}var b=document.createElement('b');b.textContent='Required documents:';list.appendChild(b);var ul=document.createElement('ul');d.querySelectorAll('.dt').forEach(function(x){var li=document.createElement('li');li.textContent=x.textContent.trim();ul.appendChild(li)});list.appendChild(ul)});
+  select.addEventListener('change',function(){var d=services.find(function(x){return x.querySelector('summary').textContent.trim()===select.value});list.innerHTML='';uploads.innerHTML='';if(!d){list.textContent='Select a service to view its required documents.';return}var b=document.createElement('b');b.textContent='Attach one file for each required document:';list.appendChild(b);d.querySelectorAll('.dt').forEach(function(x,i){var title=x.textContent.trim(),row=document.createElement('div'),label=document.createElement('label'),file=document.createElement('input'),req=document.createElement('input');row.className='req-upload';label.textContent=(i+1)+'. '+title;file.type='file';file.name='files';file.accept='image/*,application/pdf';file.required=true;req.type='hidden';req.name='requirements';req.value=title;row.appendChild(label);row.appendChild(file);row.appendChild(req);uploads.appendChild(row)})});
   form.addEventListener('submit',async function(e){e.preventDefault();if(!form.reportValidity())return;var button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Uploading securely...';status.textContent='';
     try{var response=await fetch('https://my-personal-vault.onrender.com/api/public/service-requests',{method:'POST',body:new FormData(form)}),result={};try{result=await response.json()}catch(_){}if(!response.ok)throw new Error(result.detail||'Upload failed. Please try again or contact our office.');
-      var clientName=new FormData(form).get('name').trim();status.textContent='Thank you, '+clientName+'. Your service request and documents were received successfully (Request #'+result.id+'). Our office team will review them and contact you.';form.reset();list.textContent='Select a service to view its required documents.';
-    }catch(err){status.textContent=err.message||'Could not submit your request. Please try again or contact our office.';}
+      var clientName=new FormData(form).get('name').trim();status.textContent='Thank you, '+clientName+'. Your service request and all selected documents were received successfully (Request #'+result.id+'). Our office team will review them and contact you.';status.hidden=false;form.querySelectorAll('input,select,textarea,button[type="submit"]').forEach(function(el){el.disabled=true});form.style.display='none';again.hidden=false;
+    }catch(err){status.hidden=false;status.className='note';status.textContent=err.message==='Failed to fetch'?'We could not connect to the office vault. Please try again shortly or contact our office on WhatsApp.':(err.message||'Could not submit your request. Please try again or contact our office.');}
     finally{button.disabled=false;button.textContent='Submit service request';}
   });
+  again.addEventListener('click',function(){form.reset();form.style.display='grid';form.querySelectorAll('input,select,textarea,button[type="submit"]').forEach(function(el){el.disabled=false});status.hidden=true;status.textContent='';status.className='request-ok';again.hidden=true;list.textContent='Select a service to view its required documents.';uploads.innerHTML=''});
 })();
 </script>
 <script>
