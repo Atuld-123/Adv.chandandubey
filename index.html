@@ -418,5 +418,22 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
   });
 })();
 </script>
+<script>
+(function(){
+  var id=new URLSearchParams(location.search).get('form');if(!id)return;
+  var api='https://my-personal-vault.onrender.com/api/public/forms/'+encodeURIComponent(id);
+  var root=document.createElement('main');root.id='publicFormRoot';root.className='wrap';root.style.cssText='max-width:760px;margin:48px auto;padding:24px;background:#fff;border-radius:18px;box-shadow:0 12px 40px #0b1f4d18';
+  document.body.innerHTML='';document.body.appendChild(root);
+  function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  fetch(api).then(function(r){if(!r.ok)throw Error('This form is unavailable. Please contact our office.');return r.json()}).then(function(form){
+    root.innerHTML='<p class="tag">ADV. CHANDAN DUBEY · SECURE CLIENT INTAKE</p><h1>'+esc(form.title)+'</h1><p class="sub">'+esc(form.description)+'</p><form id="publicDynamicForm" class="grid" style="gap:16px"></form><p id="publicFormStatus" class="sub" role="status"></p>';
+    var f=document.getElementById('publicDynamicForm');form.fields.forEach(function(field){var wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:6px;font-weight:600';wrap.appendChild(document.createTextNode(field.label+(field.required?' *':'')));var input;
+      if(field.type==='textarea')input=document.createElement('textarea');else if(field.type==='select'){input=document.createElement('select');var blank=document.createElement('option');blank.value='';blank.textContent='Select an option';input.appendChild(blank);(field.options||[]).forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;input.appendChild(o)})}else input=document.createElement('input');
+      input.name=field.key;input.type=field.type==='file'?'file':field.type==='checkbox'?'checkbox':field.type;input.required=!!field.required;if(field.type==='file'){input.accept='.pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx';input.multiple=true;input.name=field.key}input.className='input';wrap.appendChild(input);f.appendChild(wrap)});
+    var submit=document.createElement('button');submit.className='btn navy';submit.textContent='Submit securely';f.appendChild(submit);
+    f.addEventListener('submit',async function(e){e.preventDefault();if(!f.reportValidity())return;submit.disabled=true;submit.textContent='Submitting...';var body=new FormData();form.fields.forEach(function(x){var el=f.elements.namedItem(x.key);if(x.type==='file'){Array.prototype.forEach.call(el.files,function(file){body.append(x.key,file)})}else if(x.type==='checkbox'){if(el.checked)body.append(x.key,'Yes')}else body.append(x.key,el.value)});try{var res=await fetch(api+'/submit',{method:'POST',body:body});var data=await res.json();if(!res.ok)throw Error(data.detail||'Could not submit. Please retry.');root.innerHTML='<div style="text-align:center;padding:36px 12px"><div style="font-size:48px">✓</div><p class="tag">SUBMISSION RECEIVED</p><h1>Thank you, '+esc(data.name||'')+'!</h1><p class="sub">Your information and documents were submitted successfully. Adv. Chandan Dubey\'s office will connect with you soon.</p><p class="sub">Reference: '+esc(data.reference||data.id||'Received')+'</p><a class="btn gold" href="https://wa.me/919005291257">Contact our office</a></div>'}catch(err){document.getElementById('publicFormStatus').textContent=err.message;submit.disabled=false;submit.textContent='Submit securely'}})
+  }).catch(function(e){root.innerHTML='<h1>Form unavailable</h1><p class="sub">'+esc(e.message)+'</p><a href="https://wa.me/919005291257">Contact our office on WhatsApp</a>'})
+})();
+</script>
 </body>
 </html>
